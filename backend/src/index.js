@@ -2,14 +2,34 @@ import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
 import { pool } from "./db/pool.js";
+import { sendProjectInquiry } from "./mail.js";
 
 dotenv.config();
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
 const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+const corsOrigins = [
+  frontendUrl,
+  "http://127.0.0.1:3000",
+  "http://localhost:3000",
+  ...(process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
+];
 
-app.use(cors({ origin: [frontendUrl, "http://127.0.0.1:3000"] }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || corsOrigins.includes(origin) || /\.vercel\.app$/.test(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+  })
+);
 app.use(express.json());
 
 app.get("/api/health", async (_req, res) => {
@@ -100,7 +120,32 @@ app.post("/api/contact", async (req, res) => {
       );
     }
 
-    res.status(201).json({ ok: true, id: rows[0].id, createdAt: rows[0].created_at });
+    let emailSent = false;
+    try {
+      await sendProjectInquiry({
+        name: name.trim(),
+        email: email.trim(),
+        need: need?.trim() || null,
+        message: message.trim(),
+        blueprint: blueprintJson,
+      });
+      emailSent = true;
+    } catch (mailError) {
+      console.error("Failed to send inquiry email:", mailError.message);
+      return res.status(502).json({
+        error:
+          "Inquiry was saved, but email could not be sent. Check SMTP settings in .env.",
+        id: rows[0].id,
+        emailSent: false,
+      });
+    }
+
+    res.status(201).json({
+      ok: true,
+      id: rows[0].id,
+      createdAt: rows[0].created_at,
+      emailSent,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

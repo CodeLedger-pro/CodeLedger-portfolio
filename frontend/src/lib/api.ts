@@ -1,9 +1,20 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
-  if (!res.ok) throw new Error(`Failed to fetch ${path}: ${res.status}`);
-  return res.json() as Promise<T>;
+async function getJson<T>(path: string, fallback: T): Promise<T> {
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) {
+      console.warn(`API ${path} returned ${res.status}; using fallback`);
+      return fallback;
+    }
+    return (await res.json()) as T;
+  } catch (error) {
+    // Build/runtime without a reachable API (e.g. Vercel prerender) must not fail.
+    console.warn(`API ${path} unreachable; using fallback`, error);
+    return fallback;
+  }
 }
 
 export type Project = {
@@ -38,15 +49,15 @@ export type BlueprintItem = {
 };
 
 export function getProjects() {
-  return getJson<Project[]>("/api/projects");
+  return getJson<Project[]>("/api/projects", []);
 }
 
 export function getProcess() {
-  return getJson<ProcessStep[]>("/api/process");
+  return getJson<ProcessStep[]>("/api/process", []);
 }
 
 export function getBlueprintItems() {
-  return getJson<BlueprintItem[]>("/api/blueprint-items");
+  return getJson<BlueprintItem[]>("/api/blueprint-items", []);
 }
 
 export async function submitContact(payload: {

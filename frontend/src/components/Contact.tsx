@@ -141,7 +141,7 @@ export function Contact() {
               className="chip"
               style={{ justifySelf: "start", color: "var(--accent)" }}
             >
-              Blueprint draft #{blueprint.draftNo} attached
+              Blueprint attached
             </div>
           ) : null}
           <div className="row-2">

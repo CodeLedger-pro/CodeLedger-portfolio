@@ -10,3 +10,4 @@ frontend/.env.local
 .DS_Store
 coverage/
 .turbo/
+.neon

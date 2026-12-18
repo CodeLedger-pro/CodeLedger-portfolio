@@ -140,9 +140,7 @@ export function Blueprint({ items }: { items: BlueprintItem[] }) {
             <div className="receipt-paper">
               <div className="receipt" aria-live="polite">
                 <h4>CODELEDGER</h4>
-                <div className="sub">
-                  PROJECT BLUEPRINT · DRAFT #<span>{draftNo}</span>
-                </div>
+                <div className="sub">PROJECT BLUEPRINT</div>
                 <hr className="rule" />
                 <div>
                   {has ? (

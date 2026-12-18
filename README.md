@@ -4,7 +4,7 @@ Rebuilt from [EdomNebiyou/portofolio](https://github.com/EdomNebiyou/portofolio)
 
 - **Frontend:** Next.js (App Router) — ports the latest light-first studio design
 - **Backend:** Express.js API
-- **Database:** PostgreSQL via Docker
+- **Database:** Neon Postgres (+ Object Storage bucket `uploads`)
 
 Original HTML snapshot: `reference/original-portfolio.html`
 
@@ -22,8 +22,11 @@ Original HTML snapshot: `reference/original-portfolio.html`
 ## Quick start
 
 ```bash
-docker compose up -d
-cp backend/.env.example backend/.env   # if needed
+# Neon (after `npx neon login`)
+# npx neon link --project-id <id> --branch production
+# npx neon deploy   # provisions buckets + pulls env into .env.local
+
+cp backend/.env.example backend/.env   # set DATABASE_URL + SMTP; merge AWS_* from .env.local
 npm --prefix backend install
 npm --prefix frontend install
 npm run db:migrate
@@ -34,7 +37,27 @@ npm run dev:frontend
 
 - Site: http://localhost:3000
 - API: http://localhost:4000/api/health
-- Postgres: `localhost:5433` (`codeledger` / `codeledger` / `codeledger`)
+- Database: Neon (`DATABASE_URL` in `backend/.env`)
+- Object storage: private bucket `uploads` (AWS_* from `neon deploy`)
+
+Optional local Docker Postgres remains in `docker-compose.yml` for offline use.
+
+### Email (project inquiries)
+
+Set these in `backend/.env`:
+
+- `INQUIRY_TO_EMAIL` — inbox that receives inquiries (currently `ebenezerseleshi@gmail.com`)
+- `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` — SMTP account used to send mail
+
+For Gmail: enable 2FA, create an [App Password](https://myaccount.google.com/apppasswords), put it in `SMTP_PASS`.
+
+Inquiries are sent **to** `INQUIRY_TO_EMAIL`, with the client’s address as **Reply-To** (providers block spoofing a true From: client address).
+
+### Neon Object Storage smoke test
+
+```bash
+npm --prefix backend run test:neon-upload
+```
 
 ## API
 

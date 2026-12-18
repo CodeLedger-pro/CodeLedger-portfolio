@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="320" viewBox="0 0 3200 320" role="img" aria-label="CodeLedger  ERP, Odoo, Full-stack">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#07080c"/>
+      <stop offset="55%" stop-color="#07080c"/>
+      <stop offset="100%" stop-color="#0a1218"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="82%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28"/>
+      <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#222838" stroke-width="1" stroke-opacity="0.45"/>
+    </pattern>
+    <linearGradient id="leftFade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#07080c" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#07080c" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="3200" height="320" fill="url(#bg)"/>
+  <rect width="3200" height="320" fill="url(#grid)"/>
+  <rect width="3200" height="320" fill="url(#glow)"/>
+
+  <!-- Left logo safe zone -->
+  <rect width="576" height="320" fill="url(#leftFade)"/>
+
+  <!-- Far-right accent lines -->
+  <g stroke="#22d3ee" stroke-width="2" stroke-opacity="0.18" fill="none">
+    <line x1="2860" y1="0" x2="2940" y2="320"/>
+    <line x1="2900" y1="0" x2="2980" y2="320"/>
+    <line x1="2940" y1="0" x2="3020" y2="320"/>
+    <line x1="2980" y1="0" x2="3060" y2="320"/>
+    <line x1="3020" y1="0" x2="3100" y2="320"/>
+    <line x1="3060" y1="0" x2="3140" y2="320"/>
+  </g>
+
+  <!-- Copy block (centered in content-safe area, clear of left logo) -->
+  <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="1820" y="128" fill="#e8eaf0" font-size="52" font-weight="700" letter-spacing="0.5">
+      ERP  ·  Odoo  ·  Full-stack
+    </text>
+    <rect x="1578" y="142" width="220" height="3" rx="1.5" fill="#22d3ee"/>
+    <text x="1820" y="188" fill="#8d95a9" font-size="28" font-weight="400">
+      One system for the whole business
+    </text>
+    <text x="1820" y="230" fill="#22d3ee" fill-opacity="0.75" font-size="18" font-weight="500" letter-spacing="0.8">
+      Implementation  ·  Custom modules  ·  Integrations  ·  Care
+    </text>
+  </g>
+</svg>

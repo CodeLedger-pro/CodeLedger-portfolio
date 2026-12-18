@@ -18,9 +18,9 @@
             --paper: #e8e2d1;
             --ink: #1d1b16;
             --radius: 18px;
-            --font-display: var(--font-display-next), 'Space Grotesk', system-ui, sans-serif;
-            --font-body: var(--font-body-next), 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-            --font-mono: var(--font-mono-next), 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
+            --font-display: 'Space Grotesk', system-ui, sans-serif;
+            --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
         }
 
         [data-theme="light"] {

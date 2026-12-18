@@ -9,6 +9,9 @@ import { ThemeController } from "@/components/ThemeController";
 import { Work } from "@/components/Work";
 import { getBlueprintItems, getProcess, getProjects } from "@/lib/api";
 
+// Avoid build-time fetches to localhost (Vercel has no local Express API).
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [projects, process, blueprintItems] = await Promise.all([
     getProjects(),

@@ -110,7 +110,6 @@ export function buildBlueprintDraft(
 export function formatBlueprintMessage(draft: BlueprintDraft): string {
   const lines: string[] = [
     "=== CodeLedger Project Blueprint ===",
-    `Draft #: ${draft.draftNo}`,
     `Scope: ${draft.scopeLabel}`,
     `Ballpark timeline: ${draft.weeksLow}–${draft.weeksHigh} weeks`,
     `Suggested need: ${draft.need}`,
