@@ -8,41 +8,7 @@ function requireEnv(name) {
   return value;
 }
 
-export function createTransport() {
-  const host = requireEnv("SMTP_HOST");
-  const port = Number(process.env.SMTP_PORT || 587);
-  const user = requireEnv("SMTP_USER");
-  // Gmail app passwords are often copied with spaces — strip them.
-  const pass = requireEnv("SMTP_PASS").replaceAll(" ", "");
-  const secure =
-    String(process.env.SMTP_SECURE || "").toLowerCase() === "true" ||
-    port === 465;
-
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth: { user, pass },
-    // Prevent hanging forever when hosts block outbound SMTP (common on PaaS).
-    connectionTimeout: 12_000,
-    greetingTimeout: 12_000,
-    socketTimeout: 20_000,
-  });
-}
-
-export async function sendProjectInquiry({
-  name,
-  email,
-  need,
-  message,
-  blueprint,
-}) {
-  const to = requireEnv("INQUIRY_TO_EMAIL");
-  const smtpUser = requireEnv("SMTP_USER");
-  const fromAddress = process.env.SMTP_FROM?.trim() || smtpUser;
-
-  const transport = createTransport();
-
+function buildInquiryContent({ name, email, need, message, blueprint }) {
   const blueprintBlock = blueprint
     ? [
         "",
@@ -91,24 +57,117 @@ export async function sendProjectInquiry({
     </div>
   `;
 
-  const info = await transport.sendMail({
-    from: {
-      name: `${name} via CodeLedger`,
-      address: fromAddress,
+  const subject = `Project inquiry from ${name}${need ? ` — ${need}` : ""}`;
+  return { text, html, subject };
+}
+
+function createSmtpTransport() {
+  const host = requireEnv("SMTP_HOST");
+  const port = Number(process.env.SMTP_PORT || 587);
+  const user = requireEnv("SMTP_USER");
+  const pass = requireEnv("SMTP_PASS").replaceAll(" ", "");
+  const secure =
+    String(process.env.SMTP_SECURE || "").toLowerCase() === "true" ||
+    port === 465;
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+    connectionTimeout: 12_000,
+    greetingTimeout: 12_000,
+    socketTimeout: 20_000,
+  });
+}
+
+async function sendViaResend({ to, from, replyTo, subject, text, html }) {
+  const apiKey = requireEnv("RESEND_API_KEY");
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "User-Agent": "codeledger-api/1.0",
     },
-    // Client address as Reply-To so replies go to them.
-    // True "From: client" spoofing is blocked by most providers (incl. Gmail).
-    replyTo: {
-      name,
-      address: email,
-    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      reply_to: replyTo,
+      subject,
+      text,
+      html,
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      data?.message || data?.error || `Resend failed with status ${res.status}`
+    );
+  }
+  return data;
+}
+
+async function sendViaSmtp({ to, fromName, fromAddress, replyTo, subject, text, html }) {
+  const transport = createSmtpTransport();
+  return transport.sendMail({
+    from: { name: fromName, address: fromAddress },
+    replyTo,
     to,
-    subject: `Project inquiry from ${name}${need ? ` — ${need}` : ""}`,
+    subject,
     text,
     html,
   });
+}
 
-  return info;
+export async function sendProjectInquiry({
+  name,
+  email,
+  need,
+  message,
+  blueprint,
+}) {
+  const to = requireEnv("INQUIRY_TO_EMAIL");
+  const { text, html, subject } = buildInquiryContent({
+    name,
+    email,
+    need,
+    message,
+    blueprint,
+  });
+
+  const replyTo = { name, address: email };
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+
+  // Prefer Resend on hosted platforms — outbound SMTP is often blocked (e.g. Render).
+  if (resendKey) {
+    const from =
+      process.env.EMAIL_FROM?.trim() ||
+      "CodeLedger <onboarding@resend.dev>";
+    console.log(`Sending inquiry email via Resend → ${to}`);
+    return sendViaResend({
+      to,
+      from,
+      replyTo: email,
+      subject,
+      text,
+      html,
+    });
+  }
+
+  const smtpUser = requireEnv("SMTP_USER");
+  const fromAddress = process.env.SMTP_FROM?.trim() || smtpUser;
+  console.log(`Sending inquiry email via SMTP → ${to}`);
+  return sendViaSmtp({
+    to,
+    fromName: `${name} via CodeLedger`,
+    fromAddress,
+    replyTo,
+    subject,
+    text,
+    html,
+  });
 }
 
 function escapeHtml(value) {
