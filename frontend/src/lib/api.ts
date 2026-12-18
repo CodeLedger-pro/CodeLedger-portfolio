@@ -60,6 +60,47 @@ export function getBlueprintItems() {
   return getJson<BlueprintItem[]>("/api/blueprint-items", []);
 }
 
+async function postJson<T>(
+  path: string,
+  body: unknown,
+  timeoutMs = 30_000
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    let data: { error?: string; detail?: string } = {};
+    try {
+      data = text ? (JSON.parse(text) as typeof data) : {};
+    } catch {
+      throw new Error(
+        res.ok
+          ? "Unexpected response from server"
+          : `Request failed (${res.status})`
+      );
+    }
+    if (!res.ok) {
+      throw new Error(data.error || data.detail || `Request failed (${res.status})`);
+    }
+    return data as T;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(
+        "Request timed out. The API may be waking up, or email (SMTP) is misconfigured on the server."
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function submitContact(payload: {
   name: string;
   email: string;
@@ -67,14 +108,7 @@ export async function submitContact(payload: {
   message: string;
   blueprint?: Record<string, unknown> | null;
 }) {
-  const res = await fetch(`${API_URL}/api/contact`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Failed to send message");
-  return data;
+  return postJson("/api/contact", payload);
 }
 
 export async function submitBlueprint(payload: {
@@ -85,12 +119,5 @@ export async function submitBlueprint(payload: {
   weeksHigh: number;
   draftNo: string;
 }) {
-  const res = await fetch(`${API_URL}/api/blueprint`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Failed to save blueprint");
-  return data;
+  return postJson("/api/blueprint", payload);
 }

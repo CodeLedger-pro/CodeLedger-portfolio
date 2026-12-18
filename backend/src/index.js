@@ -120,31 +120,43 @@ app.post("/api/contact", async (req, res) => {
       );
     }
 
-    let emailSent = false;
-    try {
-      await sendProjectInquiry({
-        name: name.trim(),
-        email: email.trim(),
-        need: need?.trim() || null,
-        message: message.trim(),
-        blueprint: blueprintJson,
-      });
-      emailSent = true;
-    } catch (mailError) {
-      console.error("Failed to send inquiry email:", mailError.message);
-      return res.status(502).json({
-        error:
-          "Inquiry was saved, but email could not be sent. Check SMTP settings in .env.",
-        id: rows[0].id,
-        emailSent: false,
-      });
-    }
-
+    // Respond immediately so the Vercel form never hangs on SMTP.
+    // Email is best-effort in the background (Render often stalls outbound SMTP).
     res.status(201).json({
       ok: true,
       id: rows[0].id,
       createdAt: rows[0].created_at,
-      emailSent,
+      emailQueued: true,
+    });
+
+    const mailPayload = {
+      name: name.trim(),
+      email: email.trim(),
+      need: need?.trim() || null,
+      message: message.trim(),
+      blueprint: blueprintJson,
+    };
+
+    setImmediate(() => {
+      Promise.race([
+        sendProjectInquiry(mailPayload),
+        new Promise((_, reject) =>
+          setTimeout(
+            () =>
+              reject(
+                new Error(
+                  "SMTP timed out — Render may block outbound SMTP; check logs / use an HTTP email API."
+                )
+              ),
+            20_000
+          )
+        ),
+      ]).catch((mailError) => {
+        console.error(
+          `Failed to send inquiry email for #${rows[0].id}:`,
+          mailError.message
+        );
+      });
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

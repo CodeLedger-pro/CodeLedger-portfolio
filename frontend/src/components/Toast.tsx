@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 type ToastContextValue = {
-  toast: (text: string) => void;
+  toast: (text: string, durationMs?: number) => void;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -13,11 +13,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [show, setShow] = useState(false);
   const timer = useRef<number | null>(null);
 
-  const toast = useCallback((next: string) => {
+  const toast = useCallback((next: string, durationMs = 5000) => {
     setText(next);
     setShow(true);
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setShow(false), 3600);
+    timer.current = window.setTimeout(() => setShow(false), durationMs);
   }, []);
 
   const value = useMemo(() => ({ toast }), [toast]);

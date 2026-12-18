@@ -23,6 +23,10 @@ export function createTransport() {
     port,
     secure,
     auth: { user, pass },
+    // Prevent hanging forever when hosts block outbound SMTP (common on PaaS).
+    connectionTimeout: 12_000,
+    greetingTimeout: 12_000,
+    socketTimeout: 20_000,
   });
 }
 

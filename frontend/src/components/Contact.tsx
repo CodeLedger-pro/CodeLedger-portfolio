@@ -73,7 +73,10 @@ export function Contact() {
       setBlueprint(null);
       sessionStorage.removeItem("codeledger_blueprint");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Something went wrong.");
+      toast(
+        err instanceof Error ? err.message : "Something went wrong.",
+        8000
+      );
     } finally {
       setLoading(false);
     }
