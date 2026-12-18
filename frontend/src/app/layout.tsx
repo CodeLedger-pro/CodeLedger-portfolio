@@ -6,6 +6,13 @@ export const metadata: Metadata = {
   title: "CodeLedger — ERP, Odoo & Full-stack Studio",
   description:
     "CodeLedger implements and customizes Odoo, integrates it with the rest of your stack, and builds the full-stack apps around it.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180" }],
+  },
 };
 
 export default function RootLayout({
